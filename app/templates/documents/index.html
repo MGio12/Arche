@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Documents - Arche{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-file-earmark-pdf"></i> Documents</h1>
+  <span class="text-muted small">{{ pagination.total }} document(s)</span>
+</div>
+
+{% macro sort_link(label, key) -%}
+  {% set prochaine_direction = 'desc' if sort == key and direction == 'asc' else 'asc' %}
+  <a class="text-decoration-none text-dark" href="{{ url_for('documents.index',
+      source_id=source_id_filtre,
+      statut=statut_filtre,
+      q=q_filtre,
+      depuis=depuis_filtre,
+      jusqua=jusqua_filtre,
+      per_page=per_page,
+      sort=key,
+      direction=prochaine_direction) }}">
+    {{ label }}
+    {% if sort == key %}
+      <i class="bi bi-caret-{{ 'up' if direction == 'asc' else 'down' }}-fill"></i>
+    {% endif %}
+  </a>
+{%- endmacro %}
+
+<!-- Barre de filtres -->
+<form method="get" class="card shadow-sm mb-4">
+  <input type="hidden" name="sort" value="{{ sort }}">
+  <input type="hidden" name="direction" value="{{ direction }}">
+  <input type="hidden" name="per_page" value="{{ per_page }}">
+  <div class="card-body py-2">
+    <div class="row g-2 align-items-end">
+      <div class="col-sm-4 col-lg-3">
+        <label class="form-label small mb-1" for="filter-source">Source</label>
+        <select class="form-select form-select-sm" name="source_id" id="filter-source">
+          <option value="">Toutes les sources</option>
+          {% for s in sources %}
+          <option value="{{ s.id }}"
+            {% if source_id_filtre == s.id %}selected{% endif %}>
+            {{ s.nom }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-3 col-lg-2">
+        <label class="form-label small mb-1" for="filter-statut">Statut</label>
+        <select class="form-select form-select-sm" name="statut" id="filter-statut">
+          <option value="">Tous</option>
+          <option value="ok"            {% if statut_filtre == 'ok' %}selected{% endif %}>OK</option>
+          <option value="avertissement" {% if statut_filtre == 'avertissement' %}selected{% endif %}>Avertissement</option>
+          <option value="critique"      {% if statut_filtre == 'critique' %}selected{% endif %}>Critique</option>
+        </select>
+      </div>
+      <div class="col-sm-3 col-lg-3">
+        <label class="form-label small mb-1" for="filter-q">Recherche</label>
+        <input type="text" class="form-control form-control-sm" name="q"
+               id="filter-q"
+               placeholder="Nom du fichier…"
+               value="{{ q_filtre or '' }}">
+      </div>
+      <div class="col-sm-2 col-lg-2">
+        <label class="form-label small mb-1" for="filter-depuis">Depuis</label>
+        <input type="date" class="form-control form-control-sm" name="depuis"
+               id="filter-depuis"
+               value="{{ depuis_filtre or '' }}">
+      </div>
+      <div class="col-sm-2 col-lg-2">
+        <label class="form-label small mb-1" for="filter-jusqua">Jusqu'au</label>
+        <input type="date" class="form-control form-control-sm" name="jusqua"
+               id="filter-jusqua"
+               value="{{ jusqua_filtre or '' }}">
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="bi bi-search" aria-hidden="true"></i> Filtrer
+        </button>
+        <a href="{{ url_for('documents.index') }}" class="btn btn-outline-secondary btn-sm ms-1" aria-label="Effacer les filtres" title="Effacer les filtres">
+          <i class="bi bi-x" aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if docs_avec_age %}
+<form method="post" action="{{ url_for('documents.telecharger_zip') }}" id="formDocs">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-2">
+        <input type="checkbox" id="selectAll" class="form-check-input">
+        <label for="selectAll" class="form-check-label small mb-0">Tout sélectionner</label>
+      </div>
+      <button type="submit" class="btn btn-outline-secondary btn-sm" id="btnZip" disabled>
+        <i class="bi bi-file-zip" aria-hidden="true"></i> Télécharger la sélection (ZIP)
+      </button>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover table-sm mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th scope="col" style="width:2rem"><span class="visually-hidden">Sélection</span></th>
+            <th scope="col">{{ sort_link('Nom du fichier', 'nom') }}</th>
+            <th scope="col">{{ sort_link('Source', 'source') }}</th>
+            <th scope="col">{{ sort_link('Modifié le', 'modification') }}</th>
+            <th scope="col">{{ sort_link('Âge', 'age') }}</th>
+            <th scope="col">{{ sort_link('Taille', 'taille') }}</th>
+            <th scope="col" class="text-center">{{ sort_link('Statut', 'statut') }}</th>
+            <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in docs_avec_age %}
+          {% set doc = item.doc %}
+          {% set age = item.age_jours %}
+          <tr class="statut-{{ doc.statut.value }}">
+            <td>
+              <input type="checkbox" name="doc_ids" value="{{ doc.id }}"
+                     id="selectionner-doc-{{ doc.id }}"
+                     class="form-check-input doc-check"
+                     aria-label="Sélectionner {{ doc.nom_fichier }}">
+            </td>
+            <td class="small fw-medium font-monospace">{{ doc.nom_fichier }}</td>
+            <td class="small text-muted">
+              {% if doc.source %}
+                <a href="{{ url_for('sources.detail', source_id=doc.source.id) }}"
+                   class="text-decoration-none text-muted">{{ doc.source.nom }}</a>
+              {% else %}-{% endif %}
+            </td>
+            <td class="small text-muted text-nowrap font-monospace">
+              {{ doc.date_modification_source.strftime('%d/%m/%Y') if doc.date_modification_source else '-' }}
+            </td>
+            <td class="small text-nowrap font-monospace">
+              {% if age is not none %}
+                {{ age }} j
+              {% else %}-{% endif %}
+            </td>
+            <td class="small text-muted font-monospace">{{ doc.taille_octets|format_taille }}</td>
+            <td class="text-center">
+              {{ ui.status_badge(doc.statut) }}
+            </td>
+            <td class="text-end">
+              <div class="d-flex gap-1 justify-content-end">
+                <a href="{{ url_for('documents.voir', doc_id=doc.id) }}"
+                   class="btn btn-sm btn-outline-primary" title="Consulter" aria-label="Consulter {{ doc.nom_fichier }}">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
+                </a>
+                <a href="{{ url_for('documents.telecharger', doc_id=doc.id) }}"
+                   class="btn btn-sm btn-outline-secondary" title="Télécharger" aria-label="Télécharger {{ doc.nom_fichier }}">
+                  <i class="bi bi-download" aria-hidden="true"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if pagination.pages > 1 %}
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <div class="small text-muted">
+      Page {{ pagination.page }} / {{ pagination.pages }}
+    </div>
+    {{ ui.pagination_nav(pagination, 'documents.index', {
+      'source_id': source_id_filtre,
+      'statut': statut_filtre,
+      'q': q_filtre,
+      'depuis': depuis_filtre,
+      'jusqua': jusqua_filtre,
+      'per_page': per_page,
+      'sort': sort,
+      'direction': direction
+    }, 'Pagination documents') }}
+  </div>
+  {% endif %}
+</form>
+
+{% else %}
+<div class="card shadow-sm">
+  {% if source_id_filtre or statut_filtre or q_filtre or depuis_filtre or jusqua_filtre %}
+    {{ ui.empty_state('inbox', 'Aucun document trouvé', 'Essayez de modifier les filtres.', url_for('documents.index'), 'Effacer les filtres') }}
+  {% else %}
+    {{ ui.empty_state('inbox', 'Aucun document trouvé', "Aucun document n'a encore été collecté.") }}
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+const selectAll = document.getElementById('selectAll');
+const checks = document.querySelectorAll('.doc-check');
+const btnZip = document.getElementById('btnZip');
+
+function setZipButtonDefault() {
+  const icon = document.createElement('i');
+  icon.className = 'bi bi-file-zip';
+  icon.setAttribute('aria-hidden', 'true');
+  btnZip.replaceChildren(icon, document.createTextNode(' Télécharger la sélection (ZIP)'));
+}
+
+function updateZipBtn() {
+  const nb = document.querySelectorAll('.doc-check:checked').length;
+  if (btnZip) {
+    btnZip.disabled = nb === 0;
+    if (nb > 0) btnZip.textContent = `Télécharger la sélection (${nb}) - ZIP`;
+    else setZipButtonDefault();
+  }
+}
+
+if (selectAll) {
+  selectAll.addEventListener('change', function () {
+    checks.forEach(c => c.checked = this.checked);
+    updateZipBtn();
+  });
+}
+checks.forEach(c => c.addEventListener('change', updateZipBtn));
+</script>
+{% endblock %}

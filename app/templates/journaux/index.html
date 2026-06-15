@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Journaux - Arche{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-journal-text"></i> Journaux</h1>
+  <a href="{{ url_for('journaux.export_csv',
+                      type=type_filtre,
+                      source_id=source_id_filtre or '',
+                      depuis=depuis_filtre,
+                      jusqua=jusqua_filtre) }}"
+     class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Exporter CSV
+  </a>
+</div>
+
+<!-- Filtres -->
+<form method="get" class="card shadow-sm mb-4">
+  <div class="card-body py-2">
+    <div class="row g-2 align-items-end">
+      <div class="col-sm-3 col-lg-2">
+        <label class="form-label small mb-1" for="journal-type">Type</label>
+        <select class="form-select form-select-sm" name="type" id="journal-type">
+          <option value="">Tous</option>
+          {% for t in TypeEvenement %}
+          <option value="{{ t.value }}"
+            {% if type_filtre == t.value %}selected{% endif %}>
+            {{ t.value|capitalize }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-3 col-lg-3">
+        <label class="form-label small mb-1" for="journal-source">Source</label>
+        <select class="form-select form-select-sm" name="source_id" id="journal-source">
+          <option value="">Toutes</option>
+          {% for s in sources %}
+          <option value="{{ s.id }}"
+            {% if source_id_filtre == s.id %}selected{% endif %}>
+            {{ s.nom }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-3 col-lg-2">
+        <label class="form-label small mb-1" for="journal-depuis">Depuis</label>
+        <input type="date" class="form-control form-control-sm" name="depuis"
+               id="journal-depuis"
+               value="{{ depuis_filtre or '' }}">
+      </div>
+      <div class="col-sm-3 col-lg-2">
+        <label class="form-label small mb-1" for="journal-jusqua">Jusqu'au</label>
+        <input type="date" class="form-control form-control-sm" name="jusqua"
+               id="journal-jusqua"
+               value="{{ jusqua_filtre or '' }}">
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="bi bi-search" aria-hidden="true"></i> Filtrer
+        </button>
+        <a href="{{ url_for('journaux.index') }}"
+           class="btn btn-outline-secondary btn-sm ms-1" aria-label="Effacer les filtres" title="Effacer les filtres">
+          <i class="bi bi-x" aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if journaux %}
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover table-sm mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th scope="col" class="text-nowrap">Date</th>
+          <th scope="col">Type</th>
+          <th scope="col">Source</th>
+          <th scope="col">Utilisateur</th>
+          <th scope="col">Message</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for j in journaux %}
+        <tr>
+          <td class="small text-muted text-nowrap font-monospace">
+            {{ j.created_at.strftime('%d/%m/%Y %H:%M:%S') if j.created_at else '-' }}
+          </td>
+          <td>
+            {{ ui.status_badge(j.type_evenement.value, 'event') }}
+          </td>
+          <td class="small">
+            {% if j.source %}
+              <a href="{{ url_for('sources.detail', source_id=j.source.id) }}"
+                 class="text-decoration-none text-muted">{{ j.source.nom }}</a>
+            {% else %}-{% endif %}
+          </td>
+          <td class="small text-muted font-monospace">
+            {% if j.user %}{{ j.user.username }}{% else %}-{% endif %}
+          </td>
+          <td class="small">{{ j.message }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if pagination.pages > 1 %}
+  <div class="card-footer d-flex justify-content-between align-items-center">
+    <span class="small text-muted">
+      Page {{ pagination.page }} / {{ pagination.pages }}
+      - {{ pagination.total }} événement(s)
+    </span>
+    {{ ui.pagination_nav(pagination, 'journaux.index', {
+      'type': type_filtre,
+      'source_id': source_id_filtre or '',
+      'depuis': depuis_filtre,
+      'jusqua': jusqua_filtre
+    }, 'Pagination journaux') }}
+  </div>
+  {% else %}
+  <div class="card-footer text-muted small">
+    {{ pagination.total }} événement(s)
+  </div>
+  {% endif %}
+</div>
+
+{% else %}
+<div class="card shadow-sm">
+  {% if type_filtre or source_id_filtre or depuis_filtre or jusqua_filtre %}
+    {{ ui.empty_state('journal', 'Aucun événement trouvé', '', url_for('journaux.index'), 'Effacer les filtres') }}
+  {% else %}
+    {{ ui.empty_state('journal', 'Aucun événement trouvé') }}
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Token cree - Administration{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card shadow-sm border-success">
+      <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="bi bi-check-circle"></i> Token « {{ nom }} » cree avec succes</h5>
+      </div>
+      <div class="card-body">
+        <div class="alert alert-warning">
+          <i class="bi bi-exclamation-triangle"></i>
+          <strong>Important :</strong> Copiez ce token maintenant. Il ne sera plus affiche apres cette page.
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-bold">Votre token API :</label>
+          <div class="input-group">
+            <input type="text" class="form-control font-monospace" id="token-value"
+                   value="{{ token }}" readonly>
+            <button class="btn btn-outline-secondary" type="button" id="copy-token-btn">
+              <i class="bi bi-clipboard"></i> Copier
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-bold">Exemple d'utilisation :</label>
+          <pre class="bg-dark text-light p-3 rounded"><code>curl -H "Authorization: Bearer {{ token }}" \
+     {{ request.host_url }}api/v1/health</code></pre>
+        </div>
+
+        <a href="{{ url_for('admin.tokens') }}" class="btn btn-primary">
+          <i class="bi bi-arrow-left"></i> Retour a la liste des tokens
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+document.getElementById('copy-token-btn').addEventListener('click', async function () {
+  const input = document.getElementById('token-value');
+  const btn = this;
+  const originalNodes = Array.from(btn.childNodes).map(node => node.cloneNode(true));
+
+  input.select();
+  let copied = false;
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(input.value);
+      copied = true;
+    } catch (error) {
+      copied = false;
+    }
+  }
+  if (!copied) {
+    document.execCommand('copy');
+  }
+
+  const icon = document.createElement('i');
+  icon.className = 'bi bi-check';
+  icon.setAttribute('aria-hidden', 'true');
+  btn.replaceChildren(icon, document.createTextNode(' Copie !'));
+  setTimeout(() => {
+    btn.replaceChildren(...originalNodes.map(node => node.cloneNode(true)));
+  }, 2000);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,106 @@
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+.installed.cfg
+MANIFEST
+
+# === Environnement virtuel ===
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# === Variables d'environnement ===
+.env
+.env.local
+.env.production
+*.env
+
+# === Instance Flask (config locale, secrets) ===
+instance/
+
+# === Base de données ===
+*.db
+*.sqlite
+*.sqlite3
+
+# === Données locales (fichiers PDF collectés) ===
+data/
+
+# === Logs ===
+logs/
+*.log
+
+# === Outils agents locaux ===
+.claude/
+.agents/
+.gstack/
+
+# === IDE ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# === Tests ===
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+
+# === Mypy ===
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# === Docker ===
+.docker/
+
+# === Clés et certificats ===
+*.pem
+*.key
+*.crt
+*.p12
+
+# === Divers ===
+*.bak
+*.tmp
+.cache/
+dev-fixtures/
+
+# === Scratch refonte visuelle (non versionné) ===
+.playwright-mcp/
+design/
+
+# === Documentation et livrables de stage non versionnés ===
+*.md
+!README.md
+docs/
+rapport_stage/
+*.pdf
+*.odt
+*.pptx

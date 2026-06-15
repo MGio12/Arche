@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}Arche - CLCC{% endblock %}</title>
+  <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="app-body">
+  <a href="#main-content" class="skip-link">Aller au contenu principal</a>
+
+  {% if current_user.is_authenticated %}
+  {% set _sections = {'main':'tableau de bord','sources':'sources','documents':'documents','journaux':'journaux','admin':'administration'} %}
+  {% set _section = _sections.get(request.blueprint, '') %}
+  <div class="app-shell" id="appShell">
+
+    <aside class="app-sidebar" id="appSidebar" aria-label="Navigation principale">
+      <div class="app-brand">
+        <span class="glyph" aria-hidden="true"><i class="bi bi-file-medical-fill"></i></span>
+        <span>
+          <span class="name d-block">Arche</span>
+          <span class="sub">Modes dégradés · CLCC</span>
+        </span>
+      </div>
+
+      <nav class="app-nav">
+        <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}"
+           {% if request.endpoint == 'main.dashboard' %}aria-current="page"{% endif %}
+           href="{{ url_for('main.dashboard') }}">
+          <i class="bi bi-grid-1x2" aria-hidden="true"></i> Tableau de bord
+        </a>
+        <a class="nav-link {% if request.blueprint == 'sources' %}active{% endif %}"
+           {% if request.blueprint == 'sources' %}aria-current="page"{% endif %}
+           href="{{ url_for('sources.index') }}">
+          <i class="bi bi-hdd-network" aria-hidden="true"></i> Sources
+        </a>
+        <a class="nav-link {% if request.blueprint == 'documents' %}active{% endif %}"
+           {% if request.blueprint == 'documents' %}aria-current="page"{% endif %}
+           href="{{ url_for('documents.index') }}">
+          <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Documents
+        </a>
+        <a class="nav-link {% if request.blueprint == 'journaux' %}active{% endif %}"
+           {% if request.blueprint == 'journaux' %}aria-current="page"{% endif %}
+           href="{{ url_for('journaux.index') }}">
+          <i class="bi bi-journal-text" aria-hidden="true"></i> Journaux
+        </a>
+
+        {% if current_user.has_any_permission('admin.users', 'admin.roles', 'admin.tokens', 'admin.notifications', 'admin.settings') %}
+        <div class="app-nav-label">Administration</div>
+        {% if current_user.has_permission('admin.users') %}
+        <a class="nav-link {% if request.endpoint == 'admin.utilisateurs' %}active{% endif %}" href="{{ url_for('admin.utilisateurs') }}">
+          <i class="bi bi-people" aria-hidden="true"></i> Utilisateurs
+        </a>
+        {% endif %}
+        {% if current_user.has_permission('admin.roles') %}
+        <a class="nav-link {% if request.endpoint == 'admin.roles' %}active{% endif %}" href="{{ url_for('admin.roles') }}">
+          <i class="bi bi-shield-lock" aria-hidden="true"></i> Rôles &amp; accès
+        </a>
+        {% endif %}
+        {% if current_user.has_permission('admin.tokens') %}
+        <a class="nav-link {% if request.endpoint == 'admin.tokens' %}active{% endif %}" href="{{ url_for('admin.tokens') }}">
+          <i class="bi bi-key" aria-hidden="true"></i> Tokens API
+        </a>
+        {% endif %}
+        {% if current_user.has_permission('admin.notifications') %}
+        <a class="nav-link {% if request.endpoint == 'admin.notifications' %}active{% endif %}" href="{{ url_for('admin.notifications') }}">
+          <i class="bi bi-bell" aria-hidden="true"></i> Notifications
+        </a>
+        {% endif %}
+        {% if current_user.has_permission('admin.settings') %}
+        <a class="nav-link {% if request.endpoint == 'admin.ldap' %}active{% endif %}" href="{{ url_for('admin.ldap') }}">
+          <i class="bi bi-diagram-3" aria-hidden="true"></i> LDAP
+        </a>
+        <a class="nav-link {% if request.endpoint == 'admin.parametres' %}active{% endif %}" href="{{ url_for('admin.parametres') }}">
+          <i class="bi bi-sliders" aria-hidden="true"></i> Paramètres
+        </a>
+        {% endif %}
+        {% endif %}
+      </nav>
+
+      <div class="app-sidebar-foot">
+        <span class="app-avatar" aria-hidden="true">{{ current_user.username[:2]|upper }}</span>
+        <span class="flex-grow-1 min-w-0">
+          <span class="u d-block">{{ current_user.username }}</span>
+          <span class="r">{{ current_user.role.nom if current_user.role else 'Utilisateur' }}</span>
+        </span>
+        <a href="{{ url_for('auth.logout') }}" class="app-logout" title="Déconnexion" aria-label="Déconnexion">
+          <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
+    </aside>
+    <div class="app-sidebar-backdrop" id="appBackdrop" tabindex="-1" aria-hidden="true"></div>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <button class="app-nav-toggle" id="appNavToggle" type="button"
+                aria-controls="appSidebar" aria-expanded="false" aria-label="Ouvrir le menu">
+          <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+        <div class="app-crumb">accueil{% if _section %} / <b>{{ _section }}</b>{% endif %}</div>
+        <span class="app-topbar-spacer"></span>
+        {% block topbar_actions %}{% endblock %}
+      </header>
+
+      <main class="app-content" id="main-content" tabindex="-1">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  {% else %}
+  <main class="app-plain" id="main-content" tabindex="-1">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="px-3 pt-3">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show mb-2" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+          </div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {{ self.content() }}
+  </main>
+  {% endif %}
+
+  <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+  <script nonce="{{ csp_nonce() }}">
+  document.addEventListener('submit', function (event) {
+    const form = event.target.closest('form[data-confirm]');
+    if (form && !window.confirm(form.dataset.confirm)) {
+      event.preventDefault();
+    }
+  });
+
+  function syncBooleanTarget(control) {
+    const target = document.getElementById(control.dataset.booleanTarget);
+    if (target) {
+      target.value = control.checked ? 'true' : 'false';
+    }
+  }
+  document.querySelectorAll('[data-boolean-target]').forEach(syncBooleanTarget);
+  document.addEventListener('change', function (event) {
+    if (event.target.matches('[data-boolean-target]')) {
+      syncBooleanTarget(event.target);
+    }
+  });
+
+  // Sidebar mobile (off-canvas)
+  (function () {
+    const shell = document.getElementById('appShell');
+    const toggle = document.getElementById('appNavToggle');
+    const backdrop = document.getElementById('appBackdrop');
+    if (!shell || !toggle) return;
+    function setOpen(open) {
+      shell.classList.toggle('nav-open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    toggle.addEventListener('click', function () {
+      setOpen(!shell.classList.contains('nav-open'));
+    });
+    if (backdrop) backdrop.addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') setOpen(false);
+    });
+    document.querySelectorAll('#appSidebar .nav-link').forEach(function (link) {
+      link.addEventListener('click', function () {
+        if (window.matchMedia('(max-width: 991.98px)').matches) setOpen(false);
+      });
+    });
+  })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
